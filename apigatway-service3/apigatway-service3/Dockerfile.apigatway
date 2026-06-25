@@ -1,0 +1,5 @@
+FROM eclipse-temurin:17-jdk
+WORKDIR /order
+COPY apigatway-service3-0.0.1-SNAPSHOT.jar apigatway-service.jar
+EXPOSE 8080
+CMD [ "java", "-jar", "apigatway-service.jar" ]

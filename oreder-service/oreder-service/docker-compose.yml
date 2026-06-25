@@ -1,0 +1,78 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    restart: always
+    environment:
+        POSTGRES_USER: postgres
+        POSTGRES_PASSWORD: admin123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  apigatway-service:
+    build:
+        dockerfile: Dockerfile.apigatway
+    container_name: apigatway-container
+    ports:
+      - "8080:8080"
+    depends_on:
+        - product-service
+        - inventory-service
+        - order-service
+
+  auth-service:
+    build:
+        dockerfile: Dockerfile.auth
+    container_name: auth-service-container
+    ports:
+      - "8083:8083"
+    environment:
+        SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/auth-db
+        SPRING_DATASOURCE_USERNAME: postgres
+        SPRING_DATASOURCE_PASSWORD: admin123
+        JWT_SECRET: A0dN8/s0nVATvuJb7WDVvRIr/J159lTaJWayZmON55g=
+
+  inventory-service:
+    build:
+        dockerfile: Dockerfile.inventory
+    container_name: inventory-service-container
+    ports:
+      - "8085:8085"
+    environment:
+        SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/inventory-db
+        SPRING_DATASOURCE_USERNAME: postgres
+        SPRING_DATASOURCE_PASSWORD: admin123
+    depends_on:
+        - product-service
+
+  order-service:
+    build:
+        context: ./order-service
+        dockerfile: Dockerfile.order
+    container_name: order-service-container
+    depends_on:
+        - inventory-service
+    ports:
+      - "8082:8082"
+    environment:
+        SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/order-service-db
+        SPRING_DATASOURCE_USERNAME: postgres
+        SPRING_DATASOURCE_PASSWORD: admin123
+        INVENTORY_SERVICE_URL: http://inventory-service:8085
+  product-service:
+    build:
+        context: ./product-service
+        dockerfile: Dockerfile.product
+    container_name: product-service
+    depends_on:
+       - postgres
+    ports:
+       - "8081:8081"
+    environment:
+        SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/product-service-db
+        SPRING_DATASOURCE_USERNAME: postgres
+        SPRING_DATASOURCE_PASSWORD: admin123
+volumes:
+  postgres_data:
